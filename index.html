@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>e-TAQ MATTARY</title>
+<meta name="theme-color" content="#0e0e10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="e-TAQ">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="ikon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="ikon-512.png">
+<link rel="icon" type="image/png" sizes="96x96" href="favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<style>
+  html,body{margin:0;height:100%;background:#0e0e10;color:#ddd;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+  .w{min-height:100%;display:grid;place-items:center;text-align:center;padding:24px;box-sizing:border-box}
+  img{width:140px;height:140px;border-radius:28px}
+  p{font-size:13px;color:#999;margin:16px 0 18px}
+  .b{display:block;width:240px;margin:0 auto 12px;padding:14px 0;border-radius:12px;font-weight:700;font-size:15px;text-decoration:none}
+  .g{background:linear-gradient(#F3D27A,#D9A21E);color:#1a1300}
+  .i{background:#1c1c20;color:#F3D27A;border:1px solid #D9A21E}
+  small{display:block;margin-top:14px;font-size:11px;color:#777}
+  small a{color:#999}
+</style>
+</head>
+<body>
+<div class="w"><div>
+  <img src="ikon-512.png" alt="e-TAQ MATTARY">
+  <p id="t">Pilih cara masuk</p>
+  <div id="pilih">
+    <a class="b g" id="bg" href="#">Guru (akaun sekolah)</a>
+    <a class="b i" id="bi" href="#">Ibu bapa (MyKid anak)</a>
+  </div>
+  <small id="tukar" style="display:none"><a href="#" id="tk">Tukar pilihan</a></small>
+</div></div>
+<script>
+  var ID = 'AKfycbwOAOFNbeYnOk0VCKMAMM4NhY_dkhwfrVHv7VQTvN_olLG9sBKbbmzDiZgaTA52p_e9rw';
+  var URL_GURU = 'https://script.google.com/a/macros/bppmis.edu.my/s/' + ID + '/exec';
+  var URL_IB = 'https://script.google.com/macros/s/' + ID + '/exec';
+  var K = 'etaqPeranan';
+  function simpan(v){ try{ localStorage.setItem(K, v); }catch(e){} }
+  function baca(){ try{ return localStorage.getItem(K); }catch(e){ return null; } }
+  function pergi(v){ simpan(v); location.replace(v === 'guru' ? URL_GURU : URL_IB); }
+  document.getElementById('bg').onclick = function(e){ e.preventDefault(); pergi('guru'); };
+  document.getElementById('bi').onclick = function(e){ e.preventDefault(); pergi('ib'); };
+  document.getElementById('tk').onclick = function(e){ e.preventDefault(); simpan(''); location.reload(); };
+  var dariIkon = /[?&]app=1/.test(location.search) ||
+    (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+  var p = baca();
+  if (!dariIkon) {
+    document.getElementById('t').innerHTML = 'Pasang ikon: menu \u2630 / \u22ee \u203a <b>Tambah ke skrin utama</b><br>atau pilih untuk buka sekarang';
+  } else if (p === 'guru' || p === 'ib') {
+    document.getElementById('t').textContent = 'Membuka e-TAQ…';
+    document.getElementById('pilih').style.display = 'none';
+    document.getElementById('tukar').style.display = 'block';
+    setTimeout(function(){ pergi(p); }, 700);
+  }
+</script>
+</body>
+</html>

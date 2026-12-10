@@ -29,10 +29,10 @@
 </div></div>
 <script>
   var ETAQ = 'https://script.google.com/a/macros/bppmis.edu.my/s/AKfycbwOAOFNbeYnOk0VCKMAMM4NhY_dkhwfrVHv7VQTvN_olLG9sBKbbmzDiZgaTA52p_e9rw/exec';
-  var dariIkon = /[?&]app=1/.test(location.search) ||
-    (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+  var pasang = /pasang/.test(location.search) &&
+    !((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone);
   document.getElementById('b').href = ETAQ;
-  if (dariIkon) {
+  if (!pasang) {
     location.replace(ETAQ);
   } else {
     document.getElementById('t').innerHTML = 'Pasang di telefon: menu &#8942; / &#9776; &rsaquo; <b>Tambah ke skrin utama</b> atau <b>Install</b>';

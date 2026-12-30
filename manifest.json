@@ -5,23 +5,29 @@
   "start_url": "./?app=1",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F7C858",
+  "background_color": "#F5CC68",
   "theme_color": "#F7C858",
   "icons": [
     {
-      "src": "etaq-ikon-192.png",
+      "src": "eTAQ-emas-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "etaq-ikon-512.png",
+      "src": "eTAQ-emas-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "etaq-ikon-maskable-512.png",
+      "src": "eTAQ-emas-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "eTAQ-emas-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

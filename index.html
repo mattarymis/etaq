@@ -23,6 +23,14 @@
   a.b{display:inline-block;width:240px;padding:14px 0;border-radius:12px;font-weight:700;font-size:15px;text-decoration:none;background:#141517;color:#F7C858}
   #f{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
   #f.ok{opacity:1;pointer-events:auto}
+  .sh{position:fixed;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding:22px 22px calc(22px + env(safe-area-inset-bottom));text-align:left;transform:translateY(105%);transition:transform .3s ease;max-width:520px;margin:0 auto;box-sizing:border-box}
+  .sh.on{transform:none}
+  .sh h2{margin:0 0 4px;font-size:18px}
+  .sh .s{margin:0 0 14px;font-size:13px;color:#5b5f69}
+  .sh ol{margin:0 0 16px;padding-left:22px;font-size:14px;line-height:1.75;color:#141517}
+  .sh .bt{display:block;width:100%;padding:14px 0;border:0;border-radius:12px;font-weight:700;font-size:15px;background:#141517;color:#F7C858;text-align:center;text-decoration:none;cursor:pointer}
+  .sh .bt2{display:block;width:100%;padding:12px 0;margin-top:8px;border:0;background:none;color:#5b5f69;font-size:14px;cursor:pointer}
+  .ik{display:inline-block;vertical-align:-3px}
 </style>
 </head>
 <body>
@@ -31,6 +39,7 @@
   <p id="t">Membuka e-TAQ…</p>
   <a class="b" id="b" href="#" style="display:none">Buka e-TAQ</a>
 </div></div>
+<div class="sh" id="sh"><h2 id="shT">Pasang e-TAQ</h2><p class="s" id="shS">Buka e-TAQ terus dari skrin utama, seperti app.</p><div id="shB"></div></div>
 <script>
   var ETAQ = 'https://script.google.com/a/macros/bppmis.edu.my/s/AKfycbwOAOFNbeYnOk0VCKMAMM4NhY_dkhwfrVHv7VQTvN_olLG9sBKbbmzDiZgaTA52p_e9rw/exec';
   var ikon = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
@@ -43,9 +52,34 @@
   // iPhone/iPad sekat kuki dalam bingkai: buka terus seperti biasa
   var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   function terus() { location.replace(URL_E); }
+  // ===== Kotak pasang (Android: butang pasang terus; iPhone: panduan Safari) =====
+  var acara = null, ua = navigator.userAgent;
+  var android = /Android/i.test(ua), dalamApp = /; wv\)|FBAN|FBAV|Instagram|Line\/|TikTok|Telegram/i.test(ua);
+  var safariIOS = ios && /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|FBAN|FBAV|Instagram|Line\//i.test(ua);
+  var KONGSI = '<svg class="ik" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1a73e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+  function el(i){return document.getElementById(i)}
+  function L(a){return '<ol><li>'+a.join('</li><li>')+'</li></ol>'}
+  function isi(t,sub,badan){el('shT').textContent=t;el('shS').innerHTML=sub;el('shB').innerHTML=badan;el('sh').className='sh on'}
+  function tutup(){el('sh').className='sh'}
+  function salin(){var u=location.href;try{navigator.clipboard.writeText(u).then(function(){el('sln').textContent='Pautan disalin ✓'})}catch(e){prompt('Salin pautan ini:',u)}}
+  function helaiPasang(jenis){
+    var ttp='<button class="bt2" onclick="tutup()">Nanti dulu</button>';
+    if(jenis==='siap'){isi('Siap dipasang ✓','Ikon <b>e-TAQ</b> kini ada di skrin utama.','<a class="bt" href="'+URL_E+'">Buka e-TAQ</a>');return}
+    if(ios&&!safariIOS){isi('Buka dalam Safari','Di iPhone/iPad, e-TAQ hanya boleh dipasang melalui <b>Safari</b>.',L(['Tekan butang di bawah untuk salin pautan','Buka <b>Safari</b>, tampal pautan, tekan Pergi','Ikut langkah pasang yang keluar'])+'<button class="bt" id="sln" onclick="salin()">Salin pautan</button>'+ttp);return}
+    if(ios){isi('Pasang e-TAQ di iPhone','Hanya 3 langkah, kurang 10 saat.',L(['Tekan butang <b>Kongsi</b> '+KONGSI+' di bawah skrin','Tatal dan pilih <b>Tambah ke Skrin Utama</b> (Add to Home Screen)','Tekan <b>Tambah</b> (Add) di atas kanan'])+ttp);return}
+    if(android&&dalamApp){var it='intent://'+location.host+location.pathname+'?pasang=1#Intent;scheme=https;package=com.android.chrome;end';isi('Buka dalam Chrome','Pautan ini dibuka dalam app lain. Pasang e-TAQ melalui <b>Chrome</b>.','<a class="bt" href="'+it+'">Buka dalam Chrome</a>'+ttp);return}
+    if(acara){isi('Pasang e-TAQ','Satu tekan sahaja. Ikon e-TAQ akan muncul di skrin utama.','<button class="bt" id="psg">Pasang sekarang</button>'+ttp);
+      el('psg').onclick=function(){var a=acara;acara=null;a.prompt();a.userChoice.then(function(r){if(r.outcome==='accepted')isi('Sedang dipasang…','Ikon <b>e-TAQ</b> akan muncul di skrin utama sebentar lagi.','<a class="bt" href="'+URL_E+'">Buka e-TAQ</a>');})};return}
+    isi('Pasang e-TAQ','Pasang melalui menu Chrome.',L(['Tekan menu <b>&#8942;</b> di penjuru atas kanan','Pilih <b>Install app</b> atau <b>Tambah ke skrin utama</b>','Tekan <b>Install</b> / <b>Tambah</b>'])+'<p class="s">Jika pilihan itu tiada, e-TAQ mungkin sudah dipasang — buka dari skrin utama.</p>'+ttp);
+  }
+  addEventListener('beforeinstallprompt',function(e){e.preventDefault();acara=e;if(pasang)helaiPasang()});
+  addEventListener('appinstalled',function(){acara=null;if(pasang)helaiPasang('siap')});
+  if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
+
   if (pasang) {
-    document.getElementById('t').innerHTML = 'Pasang di telefon: menu &#8942; / &#9776; &rsaquo; <b>Tambah ke skrin utama</b> atau <b>Install</b>';
+    document.getElementById('t').textContent = 'e-TAQ MATTARY · Sistem Tahfiz al-Quran';
     b.style.display = 'inline-block';
+    helaiPasang();
   } else if (ios || /terus=1/.test(location.search)) {
     terus();
   } else {

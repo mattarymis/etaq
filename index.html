@@ -2,7 +2,8 @@
 <html lang="ms">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="only light">
 <title>e-TAQ MATTARY</title>
 <meta name="theme-color" content="#F7C858">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,11 +15,14 @@
 <link rel="icon" type="image/png" sizes="32x32" href="eTAQ-emas-favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="eTAQ-emas-apple-touch-180.png">
 <style>
-  html,body{margin:0;height:100%;background:#F5CC68;color:#141517;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+  html{color-scheme:only light;-webkit-text-size-adjust:100%}
+  html,body{margin:0;height:100%;overflow:hidden;touch-action:pan-x pan-y;background:#F5CC68;color:#141517;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
   .w{min-height:100%;display:grid;place-items:center;text-align:center;padding:24px;box-sizing:border-box}
   img{width:140px;height:140px;border-radius:28px}
   p{font-size:13px;color:#4A3A15;margin:16px 0 18px;line-height:1.5}
   a.b{display:inline-block;width:240px;padding:14px 0;border-radius:12px;font-weight:700;font-size:15px;text-decoration:none;background:#141517;color:#F7C858}
+  #f{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+  #f.ok{opacity:1;pointer-events:auto}
 </style>
 </head>
 <body>
@@ -31,12 +35,31 @@
   var ETAQ = 'https://script.google.com/a/macros/bppmis.edu.my/s/AKfycbwOAOFNbeYnOk0VCKMAMM4NhY_dkhwfrVHv7VQTvN_olLG9sBKbbmzDiZgaTA52p_e9rw/exec';
   var ikon = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
   var pasang = /pasang/.test(location.search) && !ikon;
-  document.getElementById('b').href = ETAQ;
-  if (!pasang) {
-    location.replace(ETAQ + (ikon || /app=1/.test(location.search) ? '?ikon=1' : ''));
-  } else {
+  // bawa parameter (memo, ibubapa, dll) ke e-TAQ
+  var q = location.search.replace(/^\?/, '').split('&').filter(function (x) { return x && !/^(app|pasang)(=|$)/.test(x); });
+  if (ikon || /app=1/.test(location.search)) q.push('ikon=1');
+  var URL_E = ETAQ + (q.length ? '?' + q.join('&') : '');
+  var b = document.getElementById('b'); b.href = URL_E;
+  // iPhone/iPad sekat kuki dalam bingkai: buka terus seperti biasa
+  var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function terus() { location.replace(URL_E); }
+  if (pasang) {
     document.getElementById('t').innerHTML = 'Pasang di telefon: menu &#8942; / &#9776; &rsaquo; <b>Tambah ke skrin utama</b> atau <b>Install</b>';
-    document.getElementById('b').style.display = 'inline-block';
+    b.style.display = 'inline-block';
+  } else if (ios || /terus=1/.test(location.search)) {
+    terus();
+  } else {
+    var siap = false, f = document.createElement('iframe');
+    f.id = 'f'; f.title = 'e-TAQ MATTARY';
+    f.allow = 'camera; microphone; clipboard-read; clipboard-write; fullscreen; geolocation';
+    f.src = URL_E;
+    window.addEventListener('message', function (ev) {
+      if (ev.data === 'etaq-ok' && !siap) { siap = true; f.className = 'ok'; try { ev.source.postMessage('etaq-hos', '*'); } catch (e) {} }
+      else if (ev.data === 'etaq-muat') location.reload();
+    });
+    document.body.appendChild(f);
+    setTimeout(function () { if (!siap) { document.getElementById('t').textContent = 'Sedang memuatkan…'; b.style.display = 'inline-block'; } }, 7000);
+    setTimeout(function () { if (!siap) terus(); }, 20000);
   }
 </script>
 </body>

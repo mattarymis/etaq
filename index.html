@@ -83,12 +83,28 @@
   } else if (ios || /terus=1/.test(location.search)) {
     terus();
   } else {
+    // Chime pembuka dimainkan terus oleh pelancar (tidak tunggu e-TAQ dimuat)
+    var chimeOK = false;
+    try {
+      if (localStorage.getItem('etaq_bunyi') !== '0') {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) { var X = new AC(); var main = function () {
+          if (X.state !== 'running') return; var t0 = X.currentTime + 0.04, M = X.createDynamicsCompressor(); M.connect(X.destination);
+          [[587.33, .09], [739.99, .085], [880, .085], [1318.5, .07]].forEach(function (n, i) { var t = t0 + i * 0.11, d = 1.5 - i * 0.1;
+            [[1, 1], [2, .35], [3.01, .12]].forEach(function (h) { var o = X.createOscillator(), g = X.createGain(), dd = d / (h[0] > 1 ? h[0] : 1);
+              o.frequency.value = n[0] * h[0]; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(n[1] * h[1] * 0.7, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dd);
+              o.connect(g); g.connect(M); o.start(t); o.stop(t + dd + 0.05); }); });
+          chimeOK = true; };
+          if (X.state === 'running') main(); else X.resume().then(main, function () {}); }
+      }
+    } catch (e) {}
     var siap = false, f = document.createElement('iframe');
     f.id = 'f'; f.title = 'e-TAQ MATTARY';
-    f.allow = 'camera; microphone; clipboard-read; clipboard-write; fullscreen; geolocation';
+    f.allow = 'camera; microphone; clipboard-read; clipboard-write; fullscreen; geolocation; autoplay';
     f.src = URL_E;
     window.addEventListener('message', function (ev) {
-      if (ev.data === 'etaq-ok' && !siap) { siap = true; f.className = 'ok'; try { ev.source.postMessage('etaq-hos', '*'); } catch (e) {} }
+      if (ev.data === 'etaq-ok' && !siap) { siap = true; f.className = 'ok'; try { ev.source.postMessage('etaq-hos', '*'); if (chimeOK) ev.source.postMessage('etaq-chime-sudah', '*'); } catch (e) {} }
+      else if (typeof ev.data === 'string' && ev.data.indexOf('etaq-bunyi:') === 0) { try { localStorage.setItem('etaq_bunyi', ev.data.slice(11) === '0' ? '0' : '1'); } catch (e) {} }
       else if (ev.data === 'etaq-muat') location.reload();
     });
     document.body.appendChild(f);

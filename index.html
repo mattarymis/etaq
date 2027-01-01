@@ -83,28 +83,36 @@
   } else if (ios || /terus=1/.test(location.search)) {
     terus();
   } else {
-    // Chime pembuka: pelancar sediakan bunyi awal, dan memainkannya apabila e-TAQ memberitahu skrin sudah dipaparkan
-    var X = null, chime = function () { return false; };
-    try {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) { X = new AC(); try { X.resume(); } catch (e) {}
-        chime = function () {
-          if (!X || X.state !== 'running') return false; var t0 = X.currentTime + 0.04, M = X.createDynamicsCompressor(); M.connect(X.destination);
-          [[587.33, .09], [739.99, .085], [880, .085], [1318.5, .07]].forEach(function (n, i) { var t = t0 + i * 0.11, d = 1.5 - i * 0.1;
-            [[1, 1], [2, .35], [3.01, .12]].forEach(function (h) { var o = X.createOscillator(), g = X.createGain(), dd = d / (h[0] > 1 ? h[0] : 1);
-              o.frequency.value = n[0] * h[0]; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(n[1] * h[1] * 0.7, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dd);
-              o.connect(g); g.connect(M); o.start(t); o.stop(t + dd + 0.05); }); });
-          return true; };
-      }
-    } catch (e) {}
+    // Bunyi pembuka (sama seperti e-TAQ): pelancar sediakan bunyi awal, dan memainkannya apabila e-TAQ memberitahu skrin sudah dipaparkan
+    let AX = null, AXM = null, AXR = null, AXN = null;
+    function sediaAudio() {
+      if (AX) return true;
+      try { const C = window.AudioContext || window.webkitAudioContext; if (!C) return false; AX = new C();
+        const cp = AX.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 4; cp.connect(AX.destination);
+        AXM = AX.createGain(); AXM.gain.value = 0.6; AXM.connect(cp);
+        AXR = AX.createConvolver(); const L = AX.sampleRate * 2.5, ir = AX.createBuffer(2, L, AX.sampleRate);
+        for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 3); }
+        AXR.buffer = ir; const rg = AX.createGain(); rg.gain.value = 0.45; AXR.connect(rg).connect(AXM);
+        AXN = AX.createBuffer(1, AX.sampleRate * 2, AX.sampleRate); const nd = AXN.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+        return true; } catch (e) { AX = null; return false; }
+    }
+    function _out(n, w) { n.connect(AXM); if (w) { const s = AX.createGain(); s.gain.value = w; n.connect(s).connect(AXR); } }
+    function _env(g, t, a, v, d) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + d); }
+    function _desir(t, d, v) { const s = AX.createBufferSource(); s.buffer = AXN; const f = AX.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(150, t); f.frequency.exponentialRampToValueAtTime(5000, t + d); const g = AX.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + d * 0.95); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.08); s.connect(f).connect(g); _out(g, 0.5); s.start(t); s.stop(t + d + 0.2); }
+    function _dentum(t, v, f0, f1, d) { const o = AX.createOscillator(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d * 0.7); const g = AX.createGain(); _env(g, t, 0.005, v, d); o.connect(g); _out(g, 0.2); o.start(t); o.stop(t + d + 0.1);
+      const s = AX.createBufferSource(); s.buffer = AXN; const lp = AX.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700; const g2 = AX.createGain(); _env(g2, t, 0.003, v * 0.6, 0.35); s.connect(lp).connect(g2); _out(g2, 0.4); s.start(t); s.stop(t + 0.5); }
+    function _kord(fs, t, a, d, v, cut) { fs.forEach(f => [-6, 6].forEach(dt => { const o = AX.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = dt; const lp = AX.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(250, t); lp.frequency.exponentialRampToValueAtTime(cut, t + a); const g = AX.createGain(); _env(g, t, a, v, d); o.connect(lp).connect(g); _out(g, 0.7); o.start(t); o.stop(t + d + 0.1); })); }
+    function _loceng(f, t, d, v) { const o = AX.createOscillator(); o.frequency.value = f; const g = AX.createGain(); _env(g, t, 0.005, v, d); o.connect(g); _out(g, 0.9); o.start(t); o.stop(t + d + 0.1); }
+    var X = null; try { if (sediaAudio()) { X = AX; X.resume(); } } catch (e) {}
+    var chime = function () { if (!X || X.state !== 'running') return false; setTimeout(function () { try { X.suspend(); } catch (e) {} }, 5000); var t = X.currentTime + 0.05; _desir(t, 0.9, 0.35); _dentum(t + 0.9, 0.9, 95, 32, 2.2); _kord([65.4, 98, 130.8, 164.8, 196, 261.6], t + 0.9, 0.25, 2.8, 0.045, 2600); _loceng(1046.5, t + 1.0, 1.6, 0.05); _loceng(784, t + 1.08, 1.5, 0.04); return true; };
     var siap = false, f = document.createElement('iframe');
     f.id = 'f'; f.title = 'e-TAQ MATTARY';
     f.allow = 'camera; microphone; clipboard-read; clipboard-write; fullscreen; geolocation; autoplay';
     f.src = URL_E;
     window.addEventListener('message', function (ev) {
-      if (ev.data === 'etaq-ok' && !siap) { siap = true; f.className = 'ok'; try { ev.source.postMessage('etaq-hos', '*'); } catch (e) {} }
-      else if (ev.data === 'etaq-papar') { var src = ev.source, jawab = function (ok) { try { src.postMessage(ok ? 'etaq-chime-sudah' : 'etaq-chime-gagal', '*'); } catch (e) {} };
-        if (X && X.state !== 'running') { X.resume().then(function () { jawab(chime()); }, function () { jawab(false); }); setTimeout(function () { if (X.state !== 'running') jawab(false); }, 400); } else jawab(chime()); }
+      if (ev.data === 'etaq-ok') { try { ev.source.postMessage('etaq-hos', '*'); } catch (e) {} if (!siap) { siap = true; f.className = 'ok'; } }
+      else if (ev.data === 'etaq-papar') { var src = ev.source, dah = false, jawab = function (ok) { if (dah) return; dah = true; try { src.postMessage(ok ? 'etaq-chime-sudah' : 'etaq-chime-gagal', '*'); } catch (e) {} };
+        if (X && X.state !== 'running') { X.resume().then(function () { if (!dah) jawab(chime()); }, function () { jawab(false); }); setTimeout(function () { if (X.state !== 'running') jawab(false); }, 400); } else jawab(chime()); }
       else if (typeof ev.data === 'string' && ev.data.indexOf('etaq-bunyi:') === 0) { try { localStorage.setItem('etaq_bunyi', ev.data.slice(11) === '0' ? '0' : '1'); } catch (e) {} }
       else if (ev.data === 'etaq-muat') location.reload();
     });
